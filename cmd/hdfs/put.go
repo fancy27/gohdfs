@@ -9,7 +9,7 @@ import (
 	"github.com/colinmarc/hdfs/v2"
 )
 
-func put(args []string) {
+func put(args []string, force bool) {
 	if len(args) != 2 {
 		fatalWithUsage()
 	}
@@ -31,17 +31,23 @@ func put(args []string) {
 	}
 
 	if filepath.Base(source) == "-" {
-		putFromStdin(client, dest)
+		putFromStdin(client, dest, force)
 	} else {
-		putFromFile(client, source, dest)
+		putFromFile(client, source, dest, force)
 	}
 }
 
-func putFromStdin(client *hdfs.Client, dest string) {
+func putFromStdin(client *hdfs.Client, dest string, force bool) {
 	// If the destination exists, regardless of what it is, bail out.
-	_, err := client.Stat(dest)
+	existing, err := client.Stat(dest)
 	if err == nil {
-		fatal(&os.PathError{"put", dest, os.ErrExist})
+		if existing.IsDir() {
+			fatal(&os.PathError{"put", dest, os.ErrExist})
+		} else if force {
+			client.Remove(dest)
+		} else {
+			fatal(&os.PathError{"put", dest, os.ErrExist})
+		}
 	} else if !os.IsNotExist(err) {
 		fatal(err)
 	}
@@ -63,7 +69,7 @@ func putFromStdin(client *hdfs.Client, dest string) {
 	io.Copy(writer, os.Stdin)
 }
 
-func putFromFile(client *hdfs.Client, source string, dest string) {
+func putFromFile(client *hdfs.Client, source string, dest string, force bool) {
 	// If the destination is an existing directory, place it inside. Otherwise,
 	// the destination is really the parent directory, and we need to rename the
 	// source directory as we copy.
@@ -71,8 +77,10 @@ func putFromFile(client *hdfs.Client, source string, dest string) {
 	if err == nil {
 		if existing.IsDir() {
 			dest = path.Join(dest, filepath.Base(source))
+		} else if force {
+			client.Remove(dest)
 		} else {
-			fatal(&os.PathError{"mkdir", dest, os.ErrExist})
+			fatal(&os.PathError{"put", dest, os.ErrExist})
 		}
 	} else if !os.IsNotExist(err) {
 		fatal(err)
@@ -95,7 +103,15 @@ func putFromFile(client *hdfs.Client, source string, dest string) {
 		} else {
 			writer, err := client.Create(fullDest)
 			if err != nil {
-				return err
+				if force && os.IsExist(err) {
+					client.Remove(fullDest)
+					writer, err = client.Create(fullDest)
+					if err != nil {
+						return err
+					}
+				} else {
+					return err
+				}
 			}
 
 			defer writer.Close()

@@ -37,7 +37,7 @@ Valid commands:
   checksum FILE...
   get SOURCE [DEST]
   getmerge SOURCE DEST
-  put SOURCE DEST
+  put [-f] SOURCE DEST
   df [-h]
   truncate SIZE FILE
 `, os.Args[0])
@@ -86,6 +86,9 @@ Valid commands:
 	getmergeOpts = getopt.New()
 	getmergen    = getmergeOpts.Bool('n')
 
+	putOpts = getopt.New()
+	putf    = putOpts.Bool('f')
+
 	dfOpts = getopt.New()
 	dfh    = dfOpts.Bool('h')
 
@@ -103,6 +106,7 @@ func init() {
 	headTailOpts.SetUsage(printHelp)
 	duOpts.SetUsage(printHelp)
 	getmergeOpts.SetUsage(printHelp)
+	putOpts.SetUsage(printHelp)
 	dfOpts.SetUsage(printHelp)
 	testOpts.SetUsage(printHelp)
 }
@@ -154,7 +158,8 @@ func main() {
 		getmergeOpts.Parse(argv)
 		getmerge(getmergeOpts.Args(), *getmergen)
 	case "put":
-		put(argv[1:])
+		putOpts.Parse(argv)
+		put(putOpts.Args(), *putf)
 	case "df":
 		dfOpts.Parse(argv)
 		df(*dfh)
