@@ -38,6 +38,9 @@ type HadoopConf map[string]string
 // as well.
 func LoadFromEnvironment() (HadoopConf, error) {
 	hadoopConfDir := os.Getenv("HADOOP_CONF_DIR")
+	if hadoopConfDir == "" {
+		hadoopConfDir = "/etc/hadoop/conf"
+	}
 	if hadoopConfDir != "" {
 		if conf, err := Load(hadoopConfDir); conf != nil || err != nil {
 			return conf, err
