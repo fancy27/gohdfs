@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/colinmarc/hdfs/v2"
-	"github.com/colinmarc/hdfs/v2/hadoopconf"
+	"github.com/fancy27/gohdfs"
+	"github.com/fancy27/gohdfs/hadoopconf"
 	"github.com/pborman/getopt"
 )
 

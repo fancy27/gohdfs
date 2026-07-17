@@ -6,7 +6,7 @@ import (
 	"path"
 	"path/filepath"
 
-	"github.com/colinmarc/hdfs/v2"
+	"github.com/fancy27/gohdfs"
 )
 
 func put(args []string, force bool) {
@@ -44,7 +44,10 @@ func putFromStdin(client *hdfs.Client, dest string, force bool) {
 		if existing.IsDir() {
 			fatal(&os.PathError{"put", dest, os.ErrExist})
 		} else if force {
-			client.Remove(dest)
+			err = client.Remove(dest)
+			if err != nil {
+				fatal(err)
+			}
 		} else {
 			fatal(&os.PathError{"put", dest, os.ErrExist})
 		}
@@ -78,7 +81,10 @@ func putFromFile(client *hdfs.Client, source string, dest string, force bool) {
 		if existing.IsDir() {
 			dest = path.Join(dest, filepath.Base(source))
 		} else if force {
-			client.Remove(dest)
+			err = client.Remove(dest)
+			if err != nil {
+				fatal(err)
+			}
 		} else {
 			fatal(&os.PathError{"put", dest, os.ErrExist})
 		}
@@ -99,12 +105,18 @@ func putFromFile(client *hdfs.Client, source string, dest string, force bool) {
 
 		fullDest := path.Join(dest, rel)
 		if fi.IsDir() {
-			client.Mkdir(fullDest, mode)
+			err = client.Mkdir(fullDest, mode)
+			if err != nil && !(force && os.IsExist(err)) {
+				return err
+			}
 		} else {
 			writer, err := client.Create(fullDest)
 			if err != nil {
 				if force && os.IsExist(err) {
-					client.Remove(fullDest)
+					err = client.Remove(fullDest)
+					if err != nil {
+						return err
+					}
 					writer, err = client.Create(fullDest)
 					if err != nil {
 						return err
@@ -114,14 +126,20 @@ func putFromFile(client *hdfs.Client, source string, dest string, force bool) {
 				}
 			}
 
-			defer writer.Close()
 			reader, err := os.Open(p)
 			if err != nil {
+				writer.Close()
 				return err
 			}
 
-			defer reader.Close()
 			_, err = io.Copy(writer, reader)
+			reader.Close()
+			if err != nil {
+				writer.Close()
+				return err
+			}
+
+			err = writer.Close()
 			if err != nil {
 				return err
 			}

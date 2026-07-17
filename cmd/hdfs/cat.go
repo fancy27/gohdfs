@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/colinmarc/hdfs/v2"
+	"github.com/fancy27/gohdfs"
 )
 
 const tailSearchSize int64 = 16384

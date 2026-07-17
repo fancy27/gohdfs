@@ -5,8 +5,8 @@ import (
 	"os"
 	"time"
 
-	hdfs "github.com/colinmarc/hdfs/v2/internal/protocol/hadoop_hdfs"
-	"github.com/colinmarc/hdfs/v2/internal/transfer"
+	hdfs "github.com/fancy27/gohdfs/internal/protocol/hadoop_hdfs"
+	"github.com/fancy27/gohdfs/internal/transfer"
 	"google.golang.org/protobuf/proto"
 )
 

@@ -11,11 +11,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/colinmarc/hdfs/v2/hadoopconf"
-	hadoop "github.com/colinmarc/hdfs/v2/internal/protocol/hadoop_common"
-	hdfs "github.com/colinmarc/hdfs/v2/internal/protocol/hadoop_hdfs"
-	"github.com/colinmarc/hdfs/v2/internal/rpc"
-	"github.com/colinmarc/hdfs/v2/internal/transfer"
+	"github.com/fancy27/gohdfs/hadoopconf"
+	hadoop "github.com/fancy27/gohdfs/internal/protocol/hadoop_common"
+	hdfs "github.com/fancy27/gohdfs/internal/protocol/hadoop_hdfs"
+	"github.com/fancy27/gohdfs/internal/rpc"
+	"github.com/fancy27/gohdfs/internal/transfer"
 	krb "github.com/jcmturner/gokrb5/v8/client"
 )
 

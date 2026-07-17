@@ -1,22 +1,20 @@
 <img src="docs/gopher.png" alt="gopher" align="right" width="200"/>
 
-HDFS for Go
-===========
+HDFS for Go（gohdfs）
+=====================
 
-[![GoDoc](https://godoc.org/github.com/colinmarc/hdfs/web?status.svg)](https://godoc.org/github.com/colinmarc/hdfs/v2) [![build](https://github.com/colinmarc/hdfs/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/colinmarc/hdfs/actions/workflows/tests.yml)
+[![GoDoc](https://godoc.org/github.com/fancy27/gohdfs?status.svg)](https://godoc.org/github.com/fancy27/gohdfs) [![build](https://github.com/fancy27/gohdfs/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/fancy27/gohdfs/actions/workflows/tests.yml)
 
 > [!IMPORTANT]
-> Maintainer(s) wanted! If you or your company uses this in production (I don't
-> anymore) and is interested in taking the project over, please get in touch via
-> email.
+> 寻找维护者！如果你或你所在的公司正在生产环境中使用此项目（我本人已不再使用），
+> 并且有兴趣接手维护，请通过邮件联系。
 
-This is a native golang client for hdfs. It connects directly to the namenode using
-the protocol buffers API.
+这是一个**原生 Go 语言 HDFS 客户端**，通过 protocol buffers API 直接连接 NameNode，
+无需 JVM 或 Hadoop 客户端。
 
-It tries to be idiomatic by aping the stdlib `os` package, where possible, and
-implements the interfaces from it, including `os.FileInfo` and `os.PathError`.
+它尽可能模仿 Go 标准库 `os` 包的风格，实现了 `os.FileInfo`、`os.PathError` 等接口。
 
-Here's what it looks like in action:
+使用示例：
 
 ```go
 client, _ := hdfs.New("namenode:8020")
@@ -30,28 +28,26 @@ fmt.Println(string(buf))
 // => Abominable are the tumblers into which he pours his poison.
 ```
 
-For complete documentation, check out the [Godoc][1].
+完整文档请查看 [GoDoc][1]。
 
-The `hdfs` Binary
------------------
+命令行工具
+----------
 
-Along with the library, this repo contains a commandline client for HDFS. Like
-the library, its primary aim is to be idiomatic, by enabling your favorite unix
-verbs:
+除了作为库使用，本项目还包含一个 HDFS 命令行客户端。核心设计理念是**符合直觉**——直接用你熟悉的 Unix 命令操作 HDFS：
 
+    $ gohdfs --help
+    Usage: gohdfs COMMAND
+    可用参数是 POSIX 命令的子集，行为保持一致。
 
-    $ hdfs --help
-    Usage: hdfs COMMAND
-    The flags available are a subset of the POSIX ones, but should behave similarly.
-
-    Valid commands:
-      ls [-lah] [FILE]...
+    可用命令：
+      ls [-lahR] [FILE]...
       rm [-rf] FILE...
-      mv [-fT] SOURCE... DEST
+      mv [-nT] SOURCE... DEST
       mkdir [-p] FILE...
-      touch [-amc] FILE...
+      touch [-c] FILE...
       chmod [-R] OCTAL-MODE FILE...
       chown [-R] OWNER[:GROUP] FILE...
+      test [-defsz] FILE...
       cat SOURCE...
       head [-n LINES | -c BYTES] SOURCE...
       tail [-n LINES | -c BYTES] SOURCE...
@@ -59,10 +55,11 @@ verbs:
       checksum FILE...
       get SOURCE [DEST]
       getmerge SOURCE DEST
-      put SOURCE DEST
+      put [-f] SOURCE DEST
+      df [-h]
+      truncate SIZE FILE
 
-Since it doesn't have to wait for the JVM to start up, it's also a lot faster
-`hadoop -fs`:
+由于不需要等待 JVM 启动，它比 `hadoop fs` 快得多：
 
     $ time hadoop fs -ls / > /dev/null
 
@@ -70,61 +67,54 @@ Since it doesn't have to wait for the JVM to start up, it's also a lot faster
     user  0m2.500s
     sys 0m0.376s
 
-    $ time hdfs ls / > /dev/null
+    $ time gohdfs ls / > /dev/null
 
     real  0m0.015s
     user  0m0.004s
     sys 0m0.004s
 
-Best of all, it comes with bash tab completion for paths!
+另外还支持 bash 路径自动补全！
 
-Installing the commandline client
----------------------------------
+安装
+----
 
-Grab a tarball from the [releases page](https://github.com/colinmarc/hdfs/releases)
-and unzip it wherever you like.
+从 [releases 页面](https://github.com/fancy27/gohdfs/releases) 下载压缩包，解压后即可使用。
 
-To configure the client, make sure one or both of these environment variables
-point to your Hadoop configuration (`core-site.xml` and `hdfs-site.xml`). On
-systems with Hadoop installed, they should already be set.
+配置客户端，确保以下环境变量之一指向你的 Hadoop 配置文件（`core-site.xml` 和 `hdfs-site.xml`）。
+如果系统已安装 Hadoop，这些变量通常已经设置好了：
 
     $ export HADOOP_HOME="/etc/hadoop"
     $ export HADOOP_CONF_DIR="/etc/hadoop/conf"
 
-To install tab completion globally on linux, copy or link the `bash_completion`
-file which comes with the tarball into the right place:
+在 Linux 上全局安装 bash 自动补全：
 
     $ ln -sT bash_completion /etc/bash_completion.d/gohdfs
 
-By default on non-kerberized clusters, the HDFS user is set to the
-currently-logged-in user. You can override this with another environment
-variable:
+在非 Kerberos 集群中，HDFS 用户默认使用当前系统登录用户。可以通过环境变量覆盖：
 
     $ export HADOOP_USER_NAME=username
 
-Using the commandline client with Kerberos authentication
----------------------------------------------------------
-
-Like `hadoop fs`, the commandline client expects a `ccache` file in the default
-location: `/tmp/krb5cc_<uid>`. That means it should 'just work' to use `kinit`:
-
-    $ kinit bob@EXAMPLE.com
-    $ hdfs ls /
-
-If that doesn't work, try setting the `KRB5CCNAME` environment variable to
-wherever you have the `ccache` saved.
-
-Compatibility
+Kerberos 认证
 -------------
 
-This library uses "Version 9" of the HDFS protocol, which means it should work
-with hadoop distributions based on 2.2.x and above, as well as 3.x.
+与 `hadoop fs` 一样，命令行客户端期望 `ccache` 文件位于默认路径 `/tmp/krb5cc_<uid>`。
+直接使用 `kinit` 即可：
 
-Acknowledgements
-----------------
+    $ kinit bob@EXAMPLE.com
+    $ gohdfs ls /
 
-This library is heavily indebted to [snakebite][3].
+如果不生效，尝试设置 `KRB5CCNAME` 环境变量指向你的 `ccache` 文件位置。
 
-[1]: https://godoc.org/github.com/colinmarc/hdfs
+兼容性
+------
+
+本库使用 HDFS 协议 "Version 9"，兼容基于 Hadoop 2.2.x 及以上版本（包括 3.x）的发行版。
+
+致谢
+----
+
+本库的实现深受 [snakebite][3] 启发。
+
+[1]: https://godoc.org/github.com/fancy27/gohdfs
 [2]: https://golang.org/doc/install
 [3]: https://github.com/spotify/snakebite

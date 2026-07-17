@@ -5,7 +5,7 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/colinmarc/hdfs/v2"
+	"github.com/fancy27/gohdfs"
 )
 
 func df(humanReadable bool) {
