@@ -33,5 +33,4 @@ checksum:
   name_template: "checksums.txt"
 
 changelog:
-  enabled: true
   use: github
