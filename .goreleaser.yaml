@@ -1,0 +1,37 @@
+version: 2
+project_name: gohdfs
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - main: ./cmd/hdfs
+    binary: gohdfs
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+
+archives:
+  - name_template: >-
+      {{ .ProjectName }}-
+      {{ .Os }}-
+      {{ .Arch }}
+    files:
+      - README.md
+      - LICENSE.txt
+      - cmd/hdfs/bash_completion
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  enabled: true
+  use: github
