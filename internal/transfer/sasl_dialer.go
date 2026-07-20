@@ -53,13 +53,22 @@ func (d *SaslDialer) DialContext(ctx context.Context, network, addr string) (net
 
 	}
 
-	return d.wrapDatanodeConn(conn)
+	wrapped, err := d.wrapDatanodeConn(conn)
+	if err != nil {
+		conn.Close()
+		return nil, err
+	}
+	return wrapped, nil
 }
 
 // wrapDatanodeConn performs a shortened SASL negotiation with the datanode,
 // then returns a wrapped connection or any error encountered. In the case of
 // a protection setting of 'authentication', the bare connection is returned.
 func (d *SaslDialer) wrapDatanodeConn(conn net.Conn) (net.Conn, error) {
+	if d.Token == nil {
+		return nil, errors.New("block token is required")
+	}
+
 	auth := &hadoop.RpcSaslProto_SaslAuth{}
 	auth.Method = proto.String(authMethod)
 	auth.Mechanism = proto.String(authMechanism)
@@ -68,7 +77,7 @@ func (d *SaslDialer) wrapDatanodeConn(conn net.Conn) (net.Conn, error) {
 
 	ourToken := &hadoop.TokenProto{}
 	ourToken.Kind = d.Token.Kind
-	ourToken.Password = d.Token.Password[:]
+	ourToken.Password = append([]byte(nil), d.Token.GetPassword()...)
 	ourToken.Service = d.Token.Service
 	ourToken.Identifier = d.Token.GetIdentifier()
 

@@ -97,7 +97,7 @@ func (br *BlockReader) Read(b []byte) (int, error) {
 		n, err := br.stream.Read(b)
 		br.Offset += int64(n)
 		if err != nil && err != io.EOF {
-			br.stream = nil
+			br.closeConn()
 			br.datanodes.recordFailure(err)
 			if n > 0 {
 				return n, nil
@@ -139,7 +139,7 @@ func (br *BlockReader) Skip(n int64) error {
 			err = io.ErrUnexpectedEOF
 		}
 
-		br.stream = nil
+		br.closeConn()
 		br.datanodes.recordFailure(err)
 	}
 
@@ -149,11 +149,16 @@ func (br *BlockReader) Skip(n int64) error {
 // Close implements io.Closer.
 func (br *BlockReader) Close() error {
 	br.closed = true
+	br.closeConn()
+	return nil
+}
+
+func (br *BlockReader) closeConn() {
 	if br.conn != nil {
 		br.conn.Close()
+		br.conn = nil
 	}
-
-	return nil
+	br.stream = nil
 }
 
 // connectNext pops a datanode from the list based on previous failures, and
@@ -172,13 +177,16 @@ func (br *BlockReader) connectNext() error {
 
 	err = br.writeBlockReadRequest(conn)
 	if err != nil {
+		conn.Close()
 		return err
 	}
 
 	resp, err := readBlockOpResponse(conn)
 	if err != nil {
+		conn.Close()
 		return err
 	} else if resp.GetStatus() != hdfs.Status_SUCCESS {
+		conn.Close()
 		return fmt.Errorf("read failed: %s (%s)", resp.GetStatus().String(), resp.GetMessage())
 	}
 
@@ -199,6 +207,7 @@ func (br *BlockReader) connectNext() error {
 		checksumTab = nil
 		checksumSize = 0
 	default:
+		conn.Close()
 		return fmt.Errorf("unsupported checksum type: %d", checksumType)
 	}
 
@@ -221,10 +230,12 @@ func (br *BlockReader) connectNext() error {
 		}
 	}
 
+	br.closeConn()
 	br.stream = stream
 	br.conn = conn
 	err = br.conn.SetDeadline(br.deadline)
 	if err != nil {
+		br.closeConn()
 		return err
 	}
 

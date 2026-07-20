@@ -48,8 +48,9 @@ type NamenodeConnection struct {
 	hostList  []*namenodeHost
 	transport transport
 
-	reqLock sync.Mutex
-	done    chan struct{}
+	reqLock   sync.Mutex
+	done      chan struct{}
+	closeOnce sync.Once
 }
 
 // NamenodeConnectionOptions represents the configurable options available
@@ -299,14 +300,18 @@ func (c *NamenodeConnection) renewLeases() {
 
 // Close terminates all underlying socket connections to remote server.
 func (c *NamenodeConnection) Close() error {
-	close(c.done)
+	c.closeOnce.Do(func() {
+		close(c.done)
+	})
 
 	// Ensure that we're not concurrently renewing leases.
 	c.reqLock.Lock()
 	defer c.reqLock.Unlock()
 
 	if c.conn != nil {
-		return c.conn.Close()
+		err := c.conn.Close()
+		c.conn = nil
+		return err
 	}
 
 	return nil

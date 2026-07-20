@@ -130,7 +130,11 @@ func (s *blockReadStream) validateChecksum(b []byte) error {
 	}
 
 	checksumOffset := 4 * s.chunkIndex
-	checksumBytes := s.checksums.Bytes()[checksumOffset : checksumOffset+4]
+	checksumData := s.checksums.Bytes()
+	if checksumOffset+4 > len(checksumData) {
+		return errInvalidChecksum
+	}
+	checksumBytes := checksumData[checksumOffset : checksumOffset+4]
 	checksum := binary.BigEndian.Uint32(checksumBytes)
 
 	crc := crc32.Checksum(b, s.checksumTab)

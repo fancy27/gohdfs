@@ -75,6 +75,7 @@ func (cr *ChecksumReader) readChecksum(address string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer conn.Close()
 
 	err = conn.SetDeadline(cr.deadline)
 	if err != nil {
