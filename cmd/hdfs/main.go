@@ -39,6 +39,8 @@ Valid commands:
   getmerge SOURCE DEST
   put [-f] SOURCE DEST
   df [-h]
+  stat [FORMAT] FILE...
+  count [-q] [-h] FILE...
   truncate SIZE FILE
 `, os.Args[0])
 
@@ -92,6 +94,10 @@ Valid commands:
 	dfOpts = getopt.New()
 	dfh    = dfOpts.Bool('h')
 
+	countOpts = getopt.New()
+	countq    = countOpts.Bool('q')
+	counth    = countOpts.Bool('h')
+
 	cachedClients map[string]*hdfs.Client = make(map[string]*hdfs.Client)
 	status                                = 0
 )
@@ -108,6 +114,7 @@ func init() {
 	getmergeOpts.SetUsage(printHelp)
 	putOpts.SetUsage(printHelp)
 	dfOpts.SetUsage(printHelp)
+	countOpts.SetUsage(printHelp)
 	testOpts.SetUsage(printHelp)
 }
 
@@ -163,6 +170,11 @@ func main() {
 	case "df":
 		dfOpts.Parse(argv)
 		df(*dfh)
+	case "stat":
+		stat(argv[1:])
+	case "count":
+		countOpts.Parse(argv)
+		count(countOpts.Args(), *countq, *counth)
 	case "test":
 		testOpts.Parse(argv)
 		test(testOpts.Args(), *teste, *testf, *testd, *testz, *tests)

@@ -25,6 +25,8 @@ var knownCommands = []string{
 	"getmerge",
 	"put",
 	"df",
+	"stat",
+	"count",
 }
 
 func complete(args []string) {
