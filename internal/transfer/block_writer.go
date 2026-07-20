@@ -133,18 +133,22 @@ func (bw *BlockWriter) connectNext() error {
 
 	err = conn.SetDeadline(bw.deadline)
 	if err != nil {
+		conn.Close()
 		return err
 	}
 
 	err = bw.writeBlockWriteRequest(conn)
 	if err != nil {
+		conn.Close()
 		return err
 	}
 
 	resp, err := readBlockOpResponse(conn)
 	if err != nil {
+		conn.Close()
 		return err
 	} else if resp.GetStatus() != hdfs.Status_SUCCESS {
+		conn.Close()
 		return fmt.Errorf("write failed: %s (%s)", resp.GetStatus().String(), resp.GetMessage())
 	}
 

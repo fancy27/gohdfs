@@ -138,7 +138,7 @@ func (s *blockWriteStream) Write(b []byte) (int, error) {
 
 // finish flushes the rest of the buffered bytes, and then sends a final empty
 // packet signifying the end of the block.
-func (s *blockWriteStream) finish() error {
+func (s *blockWriteStream) finish() (err error) {
 	if s.closed {
 		return nil
 	}
@@ -147,11 +147,21 @@ func (s *blockWriteStream) finish() error {
 	// Stop sending heartbeats.
 	close(s.heartbeats)
 
-	if err := s.getAckError(); err != nil {
+	// Always close packets and wait for the ack goroutine, including on early
+	// return paths, so it cannot leak waiting on for range s.packets.
+	defer func() {
+		close(s.packets)
+		<-s.acksDone
+		if err == nil {
+			err = s.getAckError()
+		}
+	}()
+
+	if err = s.getAckError(); err != nil {
 		return err
 	}
 
-	if err := s.flush(true); err != nil {
+	if err = s.flush(true); err != nil {
 		return err
 	}
 
@@ -165,21 +175,7 @@ func (s *blockWriteStream) finish() error {
 	}
 	s.packets <- lastPacket.seqno
 
-	err := s.writePacket(lastPacket)
-	if err != nil {
-		return err
-	}
-
-	// Wait for the ack loop to finish.
-	close(s.packets)
-	<-s.acksDone
-
-	// Check one more time for any ack errors.
-	if err := s.getAckError(); err != nil {
-		return err
-	}
-
-	return nil
+	return s.writePacket(lastPacket)
 }
 
 // flush parcels out the buffered bytes into packets, which it then flushes to

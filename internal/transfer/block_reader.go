@@ -133,7 +133,8 @@ func (br *BlockReader) Skip(n int64) error {
 		return errors.New("unable to skip")
 	}
 
-	_, err := io.CopyN(io.Discard, br.stream, n)
+	skipped, err := io.CopyN(io.Discard, br.stream, n)
+	br.Offset += skipped
 	if err != nil {
 		if err == io.EOF {
 			err = io.ErrUnexpectedEOF

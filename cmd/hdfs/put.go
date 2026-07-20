@@ -67,9 +67,17 @@ func putFromStdin(client *hdfs.Client, dest string, force bool) {
 	if err != nil {
 		fatal(err)
 	}
-	defer writer.Close()
 
-	io.Copy(writer, os.Stdin)
+	_, err = io.Copy(writer, os.Stdin)
+	if err != nil {
+		writer.Close()
+		fatal(err)
+	}
+
+	err = writer.Close()
+	if err != nil {
+		fatal(err)
+	}
 }
 
 func putFromFile(client *hdfs.Client, source string, dest string, force bool) {
